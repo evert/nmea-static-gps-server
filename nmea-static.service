@@ -6,7 +6,7 @@ Wants=avahi-daemon.service
 [Service]
 Type=simple
 WorkingDirectory=/etc/nmea-static
-ExecStartPre=/bin/cp /opt/nmea-static/nmea-static.avahi.xml /etc/avahi/services/nmea-static.xml
+ExecStartPre=/bin/cp /opt/nmea-static/nmea-static.avahi.service /etc/avahi/services/nmea-static.service
 ExecStart=/usr/bin/python3 /opt/nmea-static/nmea_server.py
 ExecStopPost=/bin/rm -f /etc/avahi/services/nmea-static.xml
 Restart=on-failure
