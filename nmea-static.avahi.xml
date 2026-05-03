@@ -1,0 +1,9 @@
+<?xml version="1.0" standalone='no'?>
+<!DOCTYPE service-group SYSTEM "avahi-service.dtd">
+<service-group>
+  <name replace-wildcards="yes">NMEA GPS (%h)</name>
+  <service>
+    <type>_nmea-0183._tcp</type>
+    <port>10110</port>
+  </service>
+</service-group>

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-NMEA static GPS server — broadcasts a fixed position over TCP with mDNS discovery.
+NMEA static GPS server — broadcasts a fixed position over TCP.
 
 Configuration (in order of precedence):
   1. Environment variables: NMEA_LAT, NMEA_LON, NMEA_ALT, NMEA_PORT
@@ -9,23 +9,21 @@ Configuration (in order of precedence):
 Clients connect via TCP (default port 10110) and receive GPRMC + GPGGA
 sentences once per second.
 
-mDNS: the service is advertised as _nmea-0183._tcp.local. so any Bonjour/
-Avahi-aware client can find it without knowing the host's IP address.
-Requires: python3-zeroconf
+mDNS discovery: drop nmea-static.avahi.xml into /etc/avahi/services/ so
+Avahi advertises the service and resolves the hostname correctly for clients
+like GeoClue.
 """
 
 import math
 import os
-import re
 import signal
 import socket
 import threading
 import time
 from datetime import datetime, timezone
 
-DEFAULT_PORT   = 10110
-DEFAULT_ALT    = 0.0
-SERVICE_TYPE   = '_nmea-0183._tcp.local.'
+DEFAULT_PORT = 10110
+DEFAULT_ALT  = 0.0
 
 
 # ── config ────────────────────────────────────────────────────────────────────
@@ -116,58 +114,6 @@ def build_sentences(lat: float, lon: float, alt: float) -> list[str]:
     return [_sentence(rmc), _sentence(gga)]
 
 
-# ── mDNS ─────────────────────────────────────────────────────────────────────
-
-def _mdns_instance_name() -> str:
-    raw = socket.gethostname().split('.')[0]
-    return re.sub(r'[^a-zA-Z0-9-]', '-', raw).strip('-') or 'nmea-static'
-
-
-def register_mdns(port: int):
-    try:
-        import zeroconf
-        from zeroconf import Zeroconf
-    except ImportError:
-        print('mDNS: zeroconf not available; install python3-zeroconf to enable discovery')
-        return None
-
-    import socket as _socket
-
-    addrs = [
-        _socket.inet_aton(addr)
-        for addr in _socket.gethostbyname_ex(_socket.gethostname())[2]
-        if not addr.startswith('127.')
-    ]
-    if not addrs:
-        s = _socket.socket(_socket.AF_INET, _socket.SOCK_DGRAM)
-        try:
-            s.connect(('10.255.255.255', 1))
-            addrs = [_socket.inet_aton(s.getsockname()[0])]
-        finally:
-            s.close()
-
-    instance = _mdns_instance_name()
-    info = zeroconf.ServiceInfo(
-        SERVICE_TYPE,
-        f'{instance}.{SERVICE_TYPE}',
-        addresses=addrs,
-        port=port,
-        properties={},
-    )
-    zc = Zeroconf()
-    zc.register_service(info)
-    print(f'mDNS: registered {instance}.{SERVICE_TYPE} on port {port}')
-    return zc, info
-
-
-def unregister_mdns(zc_info) -> None:
-    if zc_info is None:
-        return
-    zc, info = zc_info
-    zc.unregister_service(info)
-    zc.close()
-
-
 # ── TCP server ────────────────────────────────────────────────────────────────
 
 class NMEAServer:
@@ -225,11 +171,7 @@ class NMEAServer:
     def serve(self):
         print(f'Static position: lat={self.lat:.6f}  lon={self.lon:.6f}  alt={self.alt:.1f}m')
 
-        zc_info = register_mdns(self.port)
-
         def _shutdown(signum, frame):
-            print('\nShutting down...')
-            unregister_mdns(zc_info)
             raise SystemExit(0)
 
         signal.signal(signal.SIGTERM, _shutdown)

@@ -1,18 +1,21 @@
 [Unit]
 Description=NMEA static GPS server
-After=network.target
+After=network.target avahi-daemon.service
+Wants=avahi-daemon.service
 
 [Service]
 Type=simple
 WorkingDirectory=/etc/nmea-static
+ExecStartPre=/bin/cp /opt/nmea-static/nmea-static.avahi.xml /etc/avahi/services/nmea-static.xml
 ExecStart=/usr/bin/python3 /opt/nmea-static/nmea_server.py
+ExecStopPost=/bin/rm -f /etc/avahi/services/nmea-static.xml
 Restart=on-failure
 RestartSec=5
 
 # Uncomment to use env vars instead of nmea.conf:
-# Environment=NMEA_LAT=52.370216
-# Environment=NMEA_LON=4.895168
-# Environment=NMEA_ALT=5.0
+# Environment=NMEA_LAT=43.68359469910659
+# Environment=NMEA_LON=-79.34809681597267
+# Environment=NMEA_ALT=119
 
 [Install]
 WantedBy=multi-user.target
