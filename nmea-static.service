@@ -1,0 +1,18 @@
+[Unit]
+Description=NMEA static GPS server
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/etc/nmea-static
+ExecStart=/usr/bin/python3 /opt/nmea-static/nmea_server.py
+Restart=on-failure
+RestartSec=5
+
+# Uncomment to use env vars instead of nmea.conf:
+# Environment=NMEA_LAT=52.370216
+# Environment=NMEA_LON=4.895168
+# Environment=NMEA_ALT=5.0
+
+[Install]
+WantedBy=multi-user.target

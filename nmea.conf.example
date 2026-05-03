@@ -1,0 +1,10 @@
+# nmea-static configuration
+# Copy to nmea.conf and fill in your coordinates.
+#
+# lat/lon: decimal degrees (negative = S / W)
+# alt:     metres above sea level (optional, default 0)
+# port:    TCP port to listen on (optional, default 10110)
+lat = 43.68359469910659
+lon =-79.34809681597267
+alt = 119
+# port = 10110
